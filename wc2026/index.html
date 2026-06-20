@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>World Cup 2026 - Advanced Data Center & Analytics</title>
+    <style>
+        :root {
+            --primary-color: #8a1538;
+            --secondary-color: #eeeee4;
+            --dark-color: #101820;
+            --accent-color: #00cfb7;
+            --success-color: #2e7d32;
+            --warning-color: #ef6c00;
+            --danger-color: #c62828;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: var(--secondary-color); color: var(--dark-color); padding: 20px; }
+        header { background-color: var(--primary-color); color: white; padding: 25px; text-align: center; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .controls { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        select, input { padding: 12px; border-radius: 6px; border: 1px solid #ccc; font-size: 15px; outline: none; }
+        select:focus, input:focus { border-color: var(--primary-color); }
+        .match-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 20px; }
+        .match-card { background: white; border-radius: 8px; padding: 20px; box-shadow: 0 4px 8px rgba(0,0,0,0.05); border-top: 5px solid var(--primary-color); transition: all 0.3s; scroll-margin-top: 30px; }
+        .match-card:hover { transform: translateY(-5px); box-shadow: 0 8px 16px rgba(0,0,0,0.1); }
+        .match-card.highlight-match { border-top: 5px solid var(--accent-color); background: #f0fdfa; box-shadow: 0 0 15px rgba(0,207,183,0.3); }
+        .match-header { display: flex; justify-content: space-between; font-size: 13px; color: #666; margin-bottom: 12px; border-bottom: 1px solid #eee; padding-bottom: 6px; }
+        .stage-badge { background: #e8f5e9; color: var(--success-color); padding: 3px 10px; border-radius: 12px; font-weight: bold; font-size: 12px; }
+        .teams { display: flex; flex-direction: column; gap: 12px; font-size: 18px; font-weight: bold; margin: 15px 0; }
+        .team { display: flex; align-items: center; gap: 8px; }
+        .venue { font-size: 13px; color: #555; font-style: italic; margin-bottom: 12px; }
+        .tv-channels { font-size: 12px; background: #f5f5f5; padding: 5px 10px; border-radius: 4px; display: inline-block; margin-bottom: 15px; color: #444; }
+        .action-buttons { display: flex; gap: 8px; }
+        .analysis-btn { flex: 1; background: var(--dark-color); color: white; border: none; padding: 12px; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s; letter-spacing: 0.5px; }
+        .analysis-btn:hover { background: var(--primary-color); }
+        .share-btn { background: #e0e0e0; color: var(--dark-color); border: none; padding: 0 15px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 14px; transition: 0.3s; }
+        .share-btn:hover { background: #ccc; }
+        .analysis-result { margin-top: 15px; padding: 18px; background: #fdfdfd; border-radius: 6px; display: none; font-size: 14px; border: 1px solid #e0e0e0; border-left: 4px solid var(--accent-color); animation: fadeIn 0.4s; }
+        .prob-bar { background: #eee; height: 18px; border-radius: 10px; overflow: hidden; display: flex; margin: 10px 0; box-shadow: inset 0 1px 3px rgba(0,0,0,0.2); }
+        .prob-win { background: linear-gradient(90deg, #4caf50, #2e7d32); height: 100%; transition: width 0.5s; }
+        .prob-draw { background: linear-gradient(90deg, #ffeb3b, #fbc02d); height: 100%; transition: width 0.5s; }
+        .prob-lose { background: linear-gradient(90deg, #f44336, #c62828); height: 100%; transition: width 0.5s; }
+        .score-row { display: flex; justify-content: space-between; margin: 4px 0; padding: 4px 8px; background: #f5f5f5; border-radius: 4px; font-size: 13px; }
+        .ko-notice { color: var(--warning-color); font-size: 12px; margin-top: 8px; font-style: italic; font-weight: bold; }
+        .analytics-section-title { margin-top: 15px; margin-bottom: 6px; display: block; font-weight: bold; border-bottom: 1px dashed #ccc; padding-bottom: 2px; color: var(--dark-color); }
+        .sub-grid-analysis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+        .analysis-box { background: #f9f9f9; padding: 8px; border-radius: 4px; border: 1px solid #eee; font-size: 13px; }
+        .badge-new { display: inline-block; background: var(--accent-color); color: var(--dark-color); font-size: 11px; padding: 1px 5px; border-radius: 4px; font-weight: bold; margin-left: 5px; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>WORLD CUP 2026 Gia Khang</h1>
+        <p>Hệ thống phân tích Xác suất, Tỷ số, Kèo chấp, Phạt góc & Thẻ phạt</p>
+    </header>
+
+    <div class="controls">
+        <select id="stageFilter" onchange="filterMatches()">
+            <option value="all">Tất cả giai đoạn</option>
+            <option value="Vòng bảng">Vòng bảng</option>
+            <option value="Vòng 32 đội">Vòng 32 đội</option>
+            <option value="Vòng 1/8">Vòng 1/8</option>
+            <option value="Tứ kết">Tứ kết</option>
+            <option value="Bán kết">Bán kết</option>
+            <option value="Chung kết / Hạng 3">Chung kết / Hạng 3</option>
+        </select>
+        <input type="text" id="teamSearch" placeholder="Tìm kiếm tên đội tuyển..." oninput="filterMatches()">
+    </div>
+
+    <div class="match-grid" id="matchGrid"></div>
+</div>
+
+<script>
+const matches = [
+    // --- LỊCH TRẬN TRƯỚC (TRẬN 1 - 54) ---
+    { id: 1, date: "12/6", time: "02:00", home: "Mexico", away: "Nam Phi", venue: "Estadio Azteca, Mexico City", tv: "VTV3, VTV6, VTV9, VTV10", stage: "Vòng bảng", homexg: 2.0, awayxg: 0.8, formHome: 75, formAway: 60 },
+    { id: 2, date: "12/6", time: "09:00", home: "Hàn Quốc", away: "CH Czech", venue: "Estadio Akron, Guadalajara", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 1.4, awayxg: 1.2, formHome: 70, formAway: 68 },
+    { id: 3, date: "13/6", time: "02:00", home: "Canada", away: "Bosnia & Herzegovina", venue: "BMO Field, Toronto", tv: "VTV3, VTV6, VTV9, VTV10", stage: "Vòng bảng", homexg: 1.3, awayxg: 1.3, formHome: 65, formAway: 65 },
+    { id: 4, date: "13/6", time: "08:00", home: "Mỹ", away: "Paraguay", venue: "SoFi, Los Angeles", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 2.3, awayxg: 0.9, formHome: 80, formAway: 62 },
+    { id: 5, date: "13/6", time: "08:00", home: "Haiti", away: "Scotland", venue: "Gillette, Boston", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 0.8, awayxg: 1.4, formHome: 55, formAway: 70 },
+    { id: 6, date: "14/6", time: "11:00", home: "Australia", away: "Thổ Nhĩ Kỳ", venue: "BC Place, Vancouver", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 1.5, awayxg: 1.1, formHome: 72, formAway: 69 },
+    { id: 7, date: "14/6", time: "05:00", home: "Brazil", away: "Morocco", venue: "MetLife, New York/New Jersey", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 1.8, awayxg: 1.4, formHome: 85, formAway: 80 },
+    { id: 8, date: "14/6", time: "02:00", home: "Qatar", away: "Thụy Sĩ", venue: "Levi's, San Francisco Bay Area", tv: "VTV3, VTV6", stage: "Vòng bảng", homexg: 1.0, awayxg: 1.6, formHome: 60, formAway: 74 },
+    { id: 9, date: "14/6", time: "00:00", home: "Đức", away: "Curacao", venue: "NRG, Houston", tv: "VTV3, VTV6, VTV9, VTV10", stage: "Vòng bảng", homexg: 3.2, awayxg: 0.5, formHome: 88, formAway: 50 },
+    { id: 10, date: "14/6", time: "06:00", home: "Bờ Biển Ngà", away: "Ecuador", venue: "Lincoln Financial Field, Philadelphia", tv: "VTV3, VTV6, VTV9, VTV10", stage: "Vòng bảng", homexg: 1.3, awayxg: 1.2, formHome: 70, formAway: 68 },
+    { id: 11, date: "15/6", time: "03:00", home: "Hà Lan", away: "Nhật Bản", venue: "AT&T, Dallas", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 1.7, awayxg: 1.5, formHome: 82, formAway: 76 },
+    { id: 12, date: "15/6", time: "09:00", home: "Thụy Điển", away: "Tunisia", venue: "Estadio BBVA, Monterrey", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 2.1, awayxg: 0.8, formHome: 78, formAway: 58 },
+    { id: 13, date: "15/6", time: "23:00", home: "Tây Ban Nha", away: "Cape Verde", venue: "Mercedes-Benz, Atlanta", tv: "VTV3, VTV6, VTV9, VTV10", stage: "Vòng bảng", homexg: 2.4, awayxg: 0.6, formHome: 86, formAway: 56 },
+    { id: 14, date: "16/6", time: "05:00", home: "Saudi Arabia", away: "Uruguay", venue: "Hard Rock, Miami", tv: "VTV3, VTV6, VTV9, VTV10", stage: "Vòng bảng", homexg: 1.0, awayxg: 1.8, formHome: 64, formAway: 80 },
+    { id: 15, date: "16/6", time: "02:00", home: "Bỉ", away: "Ai Cập", venue: "Lumen Field, Seattle", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 1.6, awayxg: 1.2, formHome: 79, formAway: 67 },
+    { id: 16, date: "16/6", time: "08:00", home: "Iran", away: "New Zealand", venue: "SoFi, Los Angeles", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 1.5, awayxg: 1.1, formHome: 72, formAway: 61 },
+    { id: 17, date: "17/6", time: "02:00", home: "Pháp", away: "Senegal", venue: "MetLife, New York/New Jersey", tv: "VTV3, VTV6, VTV9, VTV10", stage: "Vòng bảng", homexg: 2.2, awayxg: 1.1, formHome: 89, formAway: 71 },
+    { id: 18, date: "17/6", time: "05:00", home: "Iraq", away: "Na Uy", venue: "Gillette, Boston", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 0.9, awayxg: 1.9, formHome: 58, formAway: 74 },
+    { id: 19, date: "17/6", time: "08:00", home: "Argentina", away: "Algeria", venue: "Arrowhead, Kansas City", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 2.5, awayxg: 0.7, formHome: 91, formAway: 65 },
+    { id: 20, date: "17/6", time: "11:00", home: "Áo", away: "Jordan", venue: "Levi's, San Francisco Bay Area", tv: "VTV3, VTV6", stage: "Vòng bảng", homexg: 1.8, awayxg: 0.9, formHome: 73, formAway: 54 },
+    { id: 21, date: "17/6", time: "00:00", home: "Bồ Đào Nha", away: "Congo", venue: "NRG, Houston", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 2.3, awayxg: 0.8, formHome: 87, formAway: 59 },
+    { id: 22, date: "17/6", time: "03:00", home: "Anh", away: "Croatia", venue: "AT&T, Dallas", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 1.9, awayxg: 1.4, formHome: 85, formAway: 77 },
+    { id: 23, date: "18/6", time: "06:00", home: "Ghana", away: "Panama", venue: "BMO Field, Toronto", tv: "VTV3, VTV6, VTV9, VTV10", stage: "Vòng bảng", homexg: 1.4, awayxg: 1.1, formHome: 68, formAway: 60 },
+    { id: 24, date: "18/6", time: "09:00", home: "Uzbekistan", away: "Colombia", venue: "Estadio Azteca, Mexico City", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 1.0, awayxg: 1.8, formHome: 63, formAway: 79 },
+    { id: 25, date: "18/6", time: "23:00", home: "CH Séc", away: "Nam Phi", venue: "Mercedes-Benz, Atlanta", tv: "VTV3, VTV6, VTV9, VTV10", stage: "Vòng bảng", homexg: 1.5, awayxg: 1.1, formHome: 70, formAway: 62 },
+    { id: 26, date: "19/6", time: "02:00", home: "Thụy Sĩ", away: "Bosnia & Herzegovina", venue: "SoFi, Los Angeles", tv: "VTV3, VTV6, VTV9, VTV10", stage: "Vòng bảng", homexg: 1.6, awayxg: 1.1, formHome: 75, formAway: 64 },
+    { id: 27, date: "19/6", time: "05:00", home: "Canada", away: "Qatar", venue: "BC Place, Vancouver", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 1.7, awayxg: 1.0, formHome: 71, formAway: 61 },
+    { id: 28, date: "19/6", time: "08:00", home: "Mexico", away: "Hàn Quốc", venue: "Estadio Akron, Guadalajara", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 1.8, awayxg: 1.3, formHome: 79, formAway: 72 },
+    { id: 29, date: "20/6", time: "02:00", home: "Mỹ", away: "Australia", venue: "Lumen Field, Seattle", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 1.9, awayxg: 1.2, formHome: 81, formAway: 70 },
+    { id: 30, date: "20/6", time: "05:00", home: "Scotland", away: "Morocco", venue: "Gillette Stadium, Boston", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 1.2, awayxg: 1.5, formHome: 67, formAway: 76 },
+    { id: 31, date: "20/6", time: "07:30", home: "Brazil", away: "Haiti", venue: "Lincoln Financial Field, Philadelphia", tv: "VTV3, VTV6, VTV9, VTV10", stage: "Vòng bảng", homexg: 3.0, awayxg: 0.4, formHome: 88, formAway: 52 },
+    { id: 32, date: "20/6", time: "11:00", home: "Thổ Nhĩ Kỳ", away: "Paraguay", venue: "Levi's, San Francisco Bay Area", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 1.5, awayxg: 1.2, formHome: 72, formAway: 65 },
+    { id: 33, date: "20/6", time: "00:00", home: "Hà Lan", away: "Thụy Điển", venue: "NRG, Houston", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 1.6, awayxg: 1.4, formHome: 83, formAway: 77 },
+    { id: 34, date: "21/6", time: "03:00", home: "Đức", away: "Bờ Biển Ngà", venue: "BMO Field, Toronto", tv: "VTV3, VTV6, VTV9, VTV10", stage: "Vòng bảng", homexg: 2.2, awayxg: 1.1, formHome: 87, formAway: 73 },
+    { id: 35, date: "21/6", time: "07:00", home: "Ecuador", away: "Curaçao", venue: "Arrowhead, Kansas City", tv: "VTV3, VTV6, VTV9, VTV10", stage: "Vòng bảng", homexg: 1.8, awayxg: 0.8, formHome: 74, formAway: 56 },
+    { id: 36, date: "21/6", time: "11:00", home: "Tunisia", away: "Nhật Bản", venue: "Estadio BBVA, Monterrey", tv: "VTV3, VTV6", stage: "Vòng bảng", homexg: 1.1, awayxg: 1.7, formHome: 60, formAway: 78 },
+    { id: 37, date: "21/6", time: "23:00", home: "Tây Ban Nha", away: "Saudi Arabia", venue: "Mercedes-Benz, Atlanta", tv: "VTV3, VTV6, VTV9, VTV10", stage: "Vòng bảng", homexg: 2.3, awayxg: 0.8, formHome: 88, formAway: 66 },
+    { id: 38, date: "22/6", time: "02:00", home: "Bỉ", away: "Iran", venue: "SoFi, Los Angeles", tv: "VTV3, VTV6, VTV9, VTV10", stage: "Vòng bảng", homexg: 1.8, awayxg: 1.2, formHome: 81, formAway: 71 },
+    { id: 39, date: "22/6", time: "05:00", home: "Uruguay", away: "Cape Verde", venue: "Hard Rock, Miami", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 2.1, awayxg: 0.7, formHome: 82, formAway: 59 },
+    { id: 40, date: "22/6", time: "08:00", home: "New Zealand", away: "Ai Cập", venue: "BC Place, Vancouver", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 1.1, awayxg: 1.4, formHome: 58, formAway: 69 },
+    { id: 41, date: "23/6", time: "00:00", home: "Argentina", away: "Áo", venue: "AT&T, Dallas", tv: "VTV3, VTV6, VTV9, VTV10", stage: "Vòng bảng", homexg: 2.2, awayxg: 1.2, formHome: 90, formAway: 75 },
+    { id: 42, date: "23/6", time: "04:00", home: "Pháp", away: "Iraq", venue: "Lincoln Financial Field, Philadelphia", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 2.5, awayxg: 0.6, formHome: 91, formAway: 60 },
+    { id: 43, date: "23/6", time: "07:00", home: "Na Uy", away: "Senegal", venue: "MetLife, New York/New Jersey", tv: "VTV3, VTV6, VTV10", stage: "Vòng bảng", homexg: 1.6, awayxg: 1.4, formHome: 76, formAway: 72 },
+    { id: 44, date: "23/6", time: "10:00", home: "Jordan", away: "Algeria", venue: "Levi's, San Francisco Bay Area", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 1.0, awayxg: 1.5, formHome: 56, formAway: 68 },
+    { id: 45, date: "24/6", time: "00:00", home: "Bồ Đào Nha", away: "Uzbekistan", venue: "NRG, Houston", tv: "VTV3, VTV6, VTV9, VTV10", stage: "Vòng bảng", homexg: 2.4, awayxg: 0.8, formHome: 89, formAway: 64 },
+    { id: 46, date: "24/6", time: "03:00", home: "Anh", away: "Ghana", venue: "Gillette, Boston", tv: "VTV3, VTV6, VTV9, VTV10", stage: "Vòng bảng", homexg: 2.1, awayxg: 1.1, formHome: 87, formAway: 70 },
+    { id: 47, date: "24/6", time: "06:00", home: "Panama", away: "Croatia", venue: "BMO Field, Toronto", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 1.0, awayxg: 1.8, formHome: 58, formAway: 79 },
+    { id: 48, date: "24/6", time: "09:00", home: "Colombia", away: "Congo", venue: "Estadio Akron, Guadalajara", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 2.0, awayxg: 0.9, formHome: 81, formAway: 61 },
+    { id: 49, date: "25/6", time: "02:00", home: "Thụy Sĩ", away: "Canada", venue: "BC Place, Vancouver", tv: "VTV3, VTV6, VTV10", stage: "Vòng bảng", homexg: 1.5, awayxg: 1.4, formHome: 76, formAway: 73 },
+    { id: 50, date: "25/6", time: "02:00", home: "Bosnia & Herzegovina", away: "Qatar", venue: "Lumen Field, Seattle", tv: "VTV2, VTV9", stage: "Vòng bảng", homexg: 1.4, awayxg: 1.2, formHome: 66, formAway: 63 },
+    { id: 51, date: "25/6", time: "05:00", home: "Morocco", away: "Haiti", venue: "Mercedes-Benz, Atlanta", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 2.0, awayxg: 0.7, formHome: 78, formAway: 54 },
+    { id: 52, date: "25/6", time: "05:00", home: "Scotland", away: "Brazil", venue: "Hard Rock, Miami", tv: "VTV2, VTV10", stage: "Vòng bảng", homexg: 1.1, awayxg: 2.1, formHome: 71, formAway: 86 },
+    { id: 53, date: "25/6", time: "08:00", home: "CH Séc", away: "Mexico", venue: "Estadio Azteca, Mexico City", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 1.3, awayxg: 1.6, formHome: 70, formAway: 77 },
+    { id: 54, date: "25/6", time: "08:00", home: "Nam Phi", away: "Hàn Quốc", venue: "Estadio BBVA, Monterrey", tv: "VTV2", stage: "Vòng bảng", homexg: 1.0, awayxg: 1.6, formHome: 63, formAway: 74 },
+
+    // --- LỊCH TRẬN MỚI (TRẬN 55 - 104) ---
+    { id: 55, date: "26/6", time: "03:00", home: "Curaçao", away: "Bờ Biển Ngà", venue: "Lincoln Financial Field, Philadelphia", tv: "VTV2, VTV10", stage: "Vòng bảng", homexg: 1.1, awayxg: 1.8, formHome: 60, formAway: 75 },
+    { id: 56, date: "26/6", time: "03:00", home: "Ecuador", away: "Đức", venue: "MetLife, New York/New Jersey", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 1.3, awayxg: 2.1, formHome: 65, formAway: 80 },
+    { id: 57, date: "26/6", time: "06:00", home: "Nhật Bản", away: "Thụy Điển", venue: "AT&T, Dallas", tv: "VTV2, VTV9", stage: "Vòng bảng", homexg: 1.5, awayxg: 1.4, formHome: 75, formAway: 70 },
+    { id: 58, date: "26/6", time: "06:00", home: "Tunisia", away: "Hà Lan", venue: "Arrowhead, Kansas City", tv: "VTV3, VTV6", stage: "Vòng bảng", homexg: 0.9, awayxg: 2.3, formHome: 55, formAway: 85 },
+    { id: 59, date: "26/6", time: "08:00", home: "Thổ Nhĩ Kỳ", away: "Mỹ", venue: "SoFi, Los Angeles", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 1.4, awayxg: 1.6, formHome: 70, formAway: 72 },
+    { id: 60, date: "26/6", time: "08:00", home: "Paraguay", away: "Australia", venue: "Levi's, San Francisco Bay Area", tv: "VTV2", stage: "Vòng bảng", homexg: 1.2, awayxg: 1.2, formHome: 60, formAway: 60 },
+    { id: 61, date: "27/6", time: "02:00", home: "Na Uy", away: "Pháp", venue: "Gillette, Boston", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 1.2, awayxg: 2.4, formHome: 68, formAway: 90 },
+    { id: 62, date: "27/6", time: "02:00", home: "Senegal", away: "Iraq", venue: "BMO Field, Toronto", tv: "VTV2, VTV10", stage: "Vòng bảng", homexg: 1.7, awayxg: 1.0, formHome: 72, formAway: 55 },
+    { id: 63, date: "27/6", time: "07:00", home: "Cape Verde", away: "Saudi Arabia", venue: "NRG, Houston", tv: "VTV2", stage: "Vòng bảng", homexg: 1.0, awayxg: 1.4, formHome: 58, formAway: 65 },
+    { id: 64, date: "27/6", time: "07:00", home: "Uruguay", away: "Tây Ban Nha", venue: "Estadio Akron, Guadalajara", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 1.6, awayxg: 1.9, formHome: 78, formAway: 84 },
+    { id: 65, date: "27/6", time: "10:00", home: "Ai Cập", away: "Iran", venue: "Lumen Field, Seattle", tv: "VTV2, VTV9", stage: "Vòng bảng", homexg: 1.3, awayxg: 1.1, formHome: 65, formAway: 62 },
+    { id: 66, date: "27/6", time: "10:00", home: "New Zealand", away: "Bỉ", venue: "BC Place, Vancouver", tv: "VTV3, VTV6", stage: "Vòng bảng", homexg: 0.7, awayxg: 2.2, formHome: 50, formAway: 82 },
+    { id: 67, date: "28/6", time: "04:00", home: "Panama", away: "Anh", venue: "MetLife, New York/New Jersey", tv: "VTV2, VTV10", stage: "Vòng bảng", homexg: 0.8, awayxg: 2.5, formHome: 55, formAway: 88 },
+    { id: 68, date: "28/6", time: "04:00", home: "Croatia", away: "Ghana", venue: "Lincoln Financial Field, Philadelphia", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 1.6, awayxg: 1.3, formHome: 74, formAway: 68 },
+    { id: 69, date: "28/6", time: "06:30", home: "Colombia", away: "Bồ Đào Nha", venue: "Hard Rock, Miami", tv: "VTV7, VTV9", stage: "Vòng bảng", homexg: 1.5, awayxg: 2.0, formHome: 76, formAway: 85 },
+    { id: 70, date: "28/6", time: "06:30", home: "Congo", away: "Uzbekistan", venue: "Mercedes-Benz, Atlanta", tv: "VTV6, VTV10", stage: "Vòng bảng", homexg: 1.1, awayxg: 1.2, formHome: 58, formAway: 60 },
+    { id: 71, date: "28/6", time: "09:00", home: "Algeria", away: "Áo", venue: "Arrowhead, Kansas City", tv: "VTV2", stage: "Vòng bảng", homexg: 1.3, awayxg: 1.5, formHome: 66, formAway: 70 },
+    { id: 72, date: "28/6", time: "09:00", home: "Jordan", away: "Argentina", venue: "AT&T, Dallas", tv: "VTV3, VTV6, VTV9", stage: "Vòng bảng", homexg: 0.6, awayxg: 2.8, formHome: 52, formAway: 92 },
+
+    // --- VÒNG 32 ĐỘI ---
+    { id: 73, date: "29/6", time: "02:00", home: "Nhì A", away: "Nhì B", venue: "SoFi, Los Angeles", tv: "VTV3, VTV6, VTV10", stage: "Vòng 32 đội", homexg: 1.4, awayxg: 1.4, formHome: 70, formAway: 70 },
+    { id: 74, date: "30/6", time: "00:00", home: "Nhất bảng C", away: "Nhì bảng F", venue: "Gillette, Boston", tv: "VTV3, VTV6, VTV9", stage: "Vòng 32 đội", homexg: 1.8, awayxg: 1.2, formHome: 80, formAway: 68 },
+    { id: 75, date: "30/6", time: "03:30", home: "Nhất E", away: "Đội thứ ba đủ ĐK", venue: "Estadio BBVA, Monterrey", tv: "VTV3, VTV6, VTV10", stage: "Vòng 32 đội", homexg: 2.0, awayxg: 1.0, formHome: 82, formAway: 60 },
+    { id: 76, date: "30/6", time: "08:00", home: "Nhất F", away: "Nhì C", venue: "NR, Houston", tv: "VTV3, VTV6, VTV9", stage: "Vòng 32 đội", homexg: 1.7, awayxg: 1.3, formHome: 78, formAway: 70 },
+    { id: 77, date: "1/7", time: "00:00", home: "Nhì E", away: "Nhì I", venue: "MetLife, New York/New Jersey", tv: "VTV3, VTV6, VTV10", stage: "Vòng 32 đội", homexg: 1.4, awayxg: 1.5, formHome: 72, formAway: 73 },
+    { id: 78, date: "1/7", time: "04:00", home: "Nhất I", away: "Đội thứ ba đủ ĐK", venue: "AT&T, Dallas", tv: "VTV3, VTV6, VTV10", stage: "Vòng 32 đội", homexg: 1.9, awayxg: 0.9, formHome: 84, formAway: 58 },
+    { id: 79, date: "1/7", time: "08:00", home: "Nhất A", away: "Đội thứ ba đủ ĐK", venue: "Estadio Azteca, Mexico City", tv: "VTV3, VTV6, VTV9", stage: "Vòng 32 đội", homexg: 2.1, awayxg: 0.8, formHome: 86, formAway: 55 },
+    { id: 80, date: "1/7", time: "23:00", home: "Nhì L", away: "Đội thứ ba đủ ĐK", venue: "Mercedes-Benz, Atlanta", tv: "VTV3, VTV6, VTV10", stage: "Vòng 32 đội", homexg: 1.5, awayxg: 1.2, formHome: 70, formAway: 62 },
+    { id: 81, date: "2/7", time: "03:00", home: "Nhất G", away: "Đội thứ ba đủ ĐK", venue: "Levi's, San Francisco Bay Area", tv: "VTV3, VTV6, VTV10", stage: "Vòng 32 đội", homexg: 2.0, awayxg: 1.0, formHome: 83, formAway: 60 },
+    { id: 82, date: "2/7", time: "07:00", home: "Nhất D", away: "Đội thứ ba đủ ĐK", venue: "Lumen Field, Seattle", tv: "VTV3, VTV6, VTV9", stage: "Vòng 32 đội", homexg: 1.8, awayxg: 1.1, formHome: 80, formAway: 62 },
+    { id: 83, date: "3/7", time: "02:00", home: "Nhất H", away: "Nhì J", venue: "BMO Field, Toronto", tv: "VTV3, VTV6, VTV9", stage: "Vòng 32 đội", homexg: 1.6, awayxg: 1.3, formHome: 76, formAway: 68 },
+    { id: 84, date: "3/7", time: "06:00", home: "Nhì K", away: "Nhì L", venue: "SoFi, Los Angeles", tv: "VTV3, VTV6, VTV10", stage: "Vòng 32 đội", homexg: 1.4, awayxg: 1.4, formHome: 72, formAway: 72 },
+    { id: 85, date: "3/7", time: "10:00", home: "Nhất B", away: "Đội thứ ba đủ ĐK", venue: "BC Place, Vancouver", tv: "VTV3, VTV6, VTV9", stage: "Vòng 32 đội", homexg: 2.2, awayxg: 0.9, formHome: 88, formAway: 58 },
+    { id: 86, date: "4/7", time: "01:00", home: "Nhì D", away: "Nhì G", venue: "Hard Rock, Miami", tv: "VTV3, VTV6, VTV10", stage: "Vòng 32 đội", homexg: 1.5, awayxg: 1.5, formHome: 74, formAway: 74 },
+    { id: 87, date: "4/7", time: "05:00", home: "Nhất J", away: "Đội thứ ba đủ ĐK", venue: "Arrowhead, Kansas City", tv: "VTV3, VTV6, VTV9", stage: "Vòng 32 đội", homexg: 1.7, awayxg: 1.2, formHome: 78, formAway: 64 },
+    { id: 88, date: "4/7", time: "08:30", home: "Nhất K", away: "Đội thứ ba đủ ĐK", venue: "AT&T, Dallas", tv: "VTV3, VTV6, VTV9", stage: "Vòng 32 đội", homexg: 1.9, awayxg: 1.0, formHome: 81, formAway: 60 },
+
+    // --- VÒNG 1/8 ---
+    { id: 89, date: "5/7", time: "00:00", home: "Thắng Trận 73", away: "Thắng Trận 74", venue: "Lincoln Financial Field, Philadelphia", tv: "VTV3, VTV6, VTV9", stage: "Vòng 1/8", homexg: 1.5, awayxg: 1.5, formHome: 75, formAway: 75 },
+    { id: 90, date: "5/7", time: "04:00", home: "Thắng Trận 75", away: "Thắng Trận 76", venue: "NRG, Houston", tv: "VTV3, VTV6, VTV9", stage: "Vòng 1/8", homexg: 1.6, awayxg: 1.4, formHome: 76, formAway: 74 },
+    { id: 91, date: "6/7", time: "03:00", home: "Thắng Trận 77", away: "Thắng Trận 78", venue: "MetLife, New York/New Jersey", tv: "VTV3, VTV6, VTV10", stage: "Vòng 1/8", homexg: 1.3, awayxg: 1.7, formHome: 72, formAway: 78 },
+    { id: 92, date: "6/7", time: "07:00", home: "Thắng Trận 79", away: "Thắng Trận 80", venue: "Estadio Azteca, Mexico City", tv: "VTV3, VTV6, VTV9", stage: "Vòng 1/8", homexg: 1.8, awayxg: 1.3, formHome: 82, formAway: 70 },
+    { id: 93, date: "7/7", time: "02:00", home: "Thắng Trận 81", away: "Thắng Trận 82", venue: "AT&T, Dallas", tv: "VTV3, VTV6, VTV10", stage: "Vòng 1/8", homexg: 1.5, awayxg: 1.5, formHome: 77, formAway: 77 },
+    { id: 94, date: "7/7", time: "07:00", home: "Thắng Trận 83", away: "Thắng Trận 84", venue: "Lumen Field, Seattle", tv: "VTV3, VTV6, VTV9", stage: "Vòng 1/8", homexg: 1.6, awayxg: 1.4, formHome: 78, formAway: 73 },
+    { id: 95, date: "7/7", time: "23:00", home: "Thắng Trận 85", away: "Thắng Trận 86", venue: "Mercedes-Benz, Atlanta", tv: "VTV3, VTV6, VTV9", stage: "Vòng 1/8", homexg: 1.9, awayxg: 1.2, formHome: 83, formAway: 72 },
+    { id: 96, date: "8/7", time: "03:00", home: "Thắng Trận 87", away: "Thắng Trận 88", venue: "BC Place, Vancouver", tv: "VTV3, VTV6, VTV9", stage: "Vòng 1/8", homexg: 1.5, awayxg: 1.6, formHome: 75, formAway: 77 },
+
+    // --- VÒNG TỨ KẾT ---
+    { id: 97, date: "10/7", time: "03:00", home: "Thắng Trận 89", away: "Thắng Trận 90", venue: "Gillette, Boston", tv: "VTV3, VTV6, VTV9", stage: "Tứ kết", homexg: 1.6, awayxg: 1.6, formHome: 80, formAway: 80 },
+    { id: 98, date: "11/7", time: "02:00", home: "Thắng Trận 91", away: "Thắng Trận 92", venue: "SoFi, Los Angeles", tv: "VTV3, VTV6, VTV9, VTV10", stage: "Tứ kết", homexg: 1.4, awayxg: 1.8, formHome: 78, formAway: 84 },
+    { id: 99, date: "12/7", time: "04:00", home: "Thắng Trận 93", away: "Thắng Trận 94", venue: "Hard Rock, Miami", tv: "VTV3, VTV6, VTV10", stage: "Tứ kết", homexg: 1.5, awayxg: 1.5, formHome: 80, formAway: 80 },
+    { id: 100, date: "12/7", time: "08:00", home: "Thắng Trận 95", away: "Thắng Trận 96", venue: "Arrowhead, Kansas City", tv: "VTV3, VTV6, VTV9", stage: "Tứ kết", homexg: 1.7, awayxg: 1.5, formHome: 83, formAway: 81 },
+
+    // --- VÒNG BÁN KẾT ---
+    { id: 101, date: "15/7", time: "02:00", home: "Thắng Trận 97", away: "Thắng Trận 98", venue: "AT&T, Dallas", tv: "VTV3, VTV6, VTV9", stage: "Bán kết", homexg: 1.6, awayxg: 1.7, formHome: 85, formAway: 86 },
+    { id: 102, date: "16/7", time: "02:00", home: "Thắng Trận 99", away: "Thắng Trận 100", venue: "Mercedes-Benz, Atlanta", tv: "VTV3, VTV6, VTV9", stage: "Bán kết", homexg: 1.5, awayxg: 1.6, formHome: 84, formAway: 85 },
+
+    // --- TRANH HẠNG 3 & CHUNG KẾT ---
+    { id: 103, date: "19/7", time: "04:00", home: "Thua Trận 101", away: "Thua Trận 102", venue: "Hard Rock, Miami", tv: "VTV3, VTV6, VTV9, VTV10", stage: "Chung kết / Hạng 3", homexg: 1.7, awayxg: 1.7, formHome: 80, formAway: 80 },
+    { id: 104, date: "20/7", time: "02:00", home: "Thắng Trận 101", away: "Thắng Trận 102", venue: "MetLife, New York/New Jersey", tv: "VTV3, VTV6, VTV9, VTV10", stage: "Chung kết / Hạng 3", homexg: 1.8, awayxg: 1.8, formHome: 90, formAway: 90 }
+];
+
+function renderMatches(data) {
+    const grid = document.getElementById('matchGrid');
+    grid.innerHTML = '';
+    
+    if(data.length === 0) {
+        grid.innerHTML = '<p style="text-align:center; width:100%; color:#888; padding: 20px;">Không tìm thấy trận đấu nào thỏa mãn từ khóa.</p>';
+        return;
+    }
+
+    data.forEach(match => {
+        const card = document.createElement('div');
+        card.className = 'match-card';
+        card.id = `match-${match.id}`;
+        card.innerHTML = `
+            <div class="match-header">
+                <span>⚡ Trận ${match.id} | 📅 ${match.date} - ⏰ ${match.time}</span>
+                <span class="stage-badge">${match.stage}</span>
+            </div>
+            <div class="teams">
+                <div class="team">🏳️ ${match.home}</div>
+                <div class="team">🏳️ ${match.away}</div>
+            </div>
+            <div class="venue">📍 ${match.venue}</div>
+            <div class="tv-channels">📺 ${match.tv}</div>
+            <div class="action-buttons">
+                <button class="analysis-btn" onclick="analyzeMatchWithPoisson(${match.id}, this)">Bắt Đầu Phân Tích</button>
+                <button class="share-btn" onclick="copyShareLink(${match.id})" title="Sao chép liên kết dẫn đến trận này">🔗 Link</button>
+            </div>
+            <div class="analysis-result" id="result-${match.id}"></div>
+        `;
+        grid.appendChild(card);
+    });
+}
+
+function filterMatches() {
+    const stageValue = document.getElementById('stageFilter').value;
+    const searchValue = document.getElementById('teamSearch').value.toLowerCase().trim();
+
+    const filtered = matches.filter(match => {
+        const matchStage = (stageValue === 'all' || match.stage === stageValue);
+        const matchTeam = match.home.toLowerCase().includes(searchValue) || match.away.toLowerCase().includes(searchValue);
+        return matchStage && matchTeam;
+    });
+
+    renderMatches(filtered);
+}
+
+function factorial(n) {
+    if (n === 0 || n === 1) return 1;
+    let res = 1;
+    for (let i = 2; i <= n; i++) res *= i;
+    return res;
+}
+
+function poissonProbability(lambda, k) {
+    return (Math.pow(lambda, k) * Math.exp(-lambda)) / factorial(k);
+}
+
+function analyzeMatchWithPoisson(id, btn) {
+    const resultDiv = document.getElementById(`result-${id}`);
+    if (!resultDiv) return;
+    
+    if (resultDiv.style.display === 'block') {
+        resultDiv.style.display = 'none';
+        btn.innerText = "Bắt Đầu Phân Tích";
+        return;
+    }
+
+    const match = matches.find(m => m.id === id);
+    
+    const formFactor = (match.formHome - match.formAway) / 100;
+    const adjustedHomeLambda = Math.max(0.3, match.homexg + formFactor * 0.4);
+    const adjustedAwayLambda = Math.max(0.3, match.awayxg - formFactor * 0.4);
+
+    let homeWinProb = 0;
+    let awayWinProb = 0;
+    let drawProb = 0;
+    let scorePossibilities = [];
+
+    for (let h = 0; h <= 5; h++) {
+        for (let a = 0; a <= 5; a++) {
+            const pHome = poissonProbability(adjustedHomeLambda, h);
+            const pAway = poissonProbability(adjustedAwayLambda, a);
+            const pScore = pHome * pAway;
+
+            if (h > a) homeWinProb += pScore;
+            else if (h < a) awayWinProb += pScore;
+            else drawProb += pScore;
+
+            scorePossibilities.push({ score: `${h} - ${a}`, prob: pScore });
+        }
+    }
+
+    const totalProb = homeWinProb + awayWinProb + drawProb;
+    const homePercent = Math.round((homeWinProb / totalProb) * 100);
+    const awayPercent = Math.round((awayWinProb / totalProb) * 100);
+    const drawPercent = 100 - homePercent - awayPercent;
+
+    scorePossibilities.sort((x, y) => y.prob - x.prob);
+    const topScores = scorePossibilities.slice(0, 3);
+
+    let isKnockout = match.stage !== "Vòng bảng";
+
+    // 1. Kèo Chấp Châu Á
+    let handicapLine = 0;
+    let favTeam = match.home;
+    const xgDiff = adjustedHomeLambda - adjustedAwayLambda;
+    if (Math.abs(xgDiff) < 0.15) handicapLine = 0;
+    else if (Math.abs(xgDiff) < 0.45) handicapLine = 0.25;
+    else if (Math.abs(xgDiff) < 0.80) handicapLine = 0.5;
+    else if (Math.abs(xgDiff) < 1.15) handicapLine = 0.75;
+    else if (Math.abs(xgDiff) < 1.55) handicapLine = 1.0;
+    else handicapLine = 1.25;
+
+    if (xgDiff < 0) favTeam = match.away;
+    let handicapText = handicapLine === 0 ? "Đồng banh (0)" : `${favTeam} chấp -${handicapLine}`;
+
+    // 2. Phạt góc
+    const cornerLambdaHome = Math.max(3.0, 4.5 + (adjustedHomeLambda * 0.4));
+    const cornerLambdaAway = Math.max(3.0, 4.5 + (adjustedAwayLambda * 0.4));
+    const totalCornerExpected = cornerLambdaHome + cornerLambdaAway;
+    let underCornerProb = 0;
+    for(let hG = 0; hG <= 12; hG++) {
+        for(let aG = 0; aG <= 12; aG++) {
+            if(hG + aG < 9.5) underCornerProb += poissonProbability(cornerLambdaHome, hG) * poissonProbability(cornerLambdaAway, aG);
+        }
+    }
+    const overCornerPercent = Math.min(95, Math.max(5, Math.round((1 - underCornerProb) * 100)));
+    const underCornerPercent = 100 - overCornerPercent;
+
+    const cornerExpectedH1 = totalCornerExpected * 0.47;
+    const cornerExpectedH2 = totalCornerExpected * 0.53;
+    let underCornerH1Prob = 0;
+    let underCornerH2Prob = 0;
+    for(let i = 0; i <= 12; i++) {
+        for(let j = 0; j <= 12; j++) {
+            if(i + j < 4.5) underCornerH1Prob += poissonProbability(cornerLambdaHome * 0.47, i) * poissonProbability(cornerLambdaAway * 0.47, j);
+            if(i + j < 4.5) underCornerH2Prob += poissonProbability(cornerLambdaHome * 0.53, i) * poissonProbability(cornerLambdaAway * 0.53, j);
+        }
+    }
+    const overCornerH1Percent = Math.min(95, Math.max(5, Math.round((1 - underCornerH1Prob) * 100)));
+    const overCornerH2Percent = Math.min(95, Math.max(5, Math.round((1 - underCornerH2Prob) * 100)));
+
+    // 3. Thẻ phạt
+    let baseCardHome = 2.0 + (match.stage !== "Vòng bảng" ? 0.4 : 0);
+    let baseCardAway = 2.0 + (match.stage !== "Vòng bảng" ? 0.4 : 0);
+    if(match.formHome > match.formAway) baseCardAway += 0.3;
+    else if (match.formAway > match.formHome) baseCardHome += 0.3;
+    const totalCardsExpected = baseCardHome + baseCardAway;
+    let underCardProb = 0;
+    for(let hC = 0; hC <= 6; hC++) {
+        for(let aC = 0; aC <= 6; aC++) {
+            if(hC + aC < 4.5) underCardProb += poissonProbability(baseCardHome, hC) * poissonProbability(baseCardAway, aC);
+        }
+    }
+    const overCardPercent = Math.min(95, Math.max(5, Math.round((1 - underCardProb) * 100)));
+    const underCardPercent = 100 - overCardPercent;
+
+    const cardsExpectedH1 = totalCardsExpected * 0.35;
+    const cardsExpectedH2 = totalCardsExpected * 0.65;
+    let underCardH1Prob = 0;
+    let underCardH2Prob = 0;
+    for(let i = 0; i <= 6; i++) {
+        for(let j = 0; j <= 6; j++) {
+            if(i + j < 1.5) underCardH1Prob += poissonProbability(baseCardHome * 0.35, i) * poissonProbability(baseCardAway * 0.35, j);
+            if(i + j < 2.5) underCardH2Prob += poissonProbability(baseCardHome * 0.65, i) * poissonProbability(baseCardAway * 0.65, j);
+        }
+    }
+    const overCardH1Percent = Math.min(95, Math.max(5, Math.round((1 - underCardH1Prob) * 100)));
+    const overCardH2Percent = Math.min(95, Math.max(5, Math.round((1 - underCardH2Prob) * 100)));
+
+    // 4. Tài Xỉu Bàn Thắng
+    const totalGoalsExpected = adjustedHomeLambda + adjustedAwayLambda;
+    let underGoalsProb = 0;
+    for (let g = 0; g <= 2; g++) underGoalsProb += poissonProbability(totalGoalsExpected, g);
+    const overGoalsPercent = Math.min(95, Math.max(5, Math.round((1 - underGoalsProb) * 100)));
+    const underGoalsPercent = 100 - overGoalsPercent;
+
+    const goalsExpectedH1 = totalGoalsExpected * 0.45;
+    const goalsExpectedH2 = totalGoalsExpected * 0.55;
+    let underGoalsH1Prob = poissonProbability(goalsExpectedH1, 0);
+    const overGoalsH1Percent = Math.min(95, Math.max(5, Math.round((1 - underGoalsH1Prob) * 100)));
+    let underGoalsH2Prob = poissonProbability(goalsExpectedH2, 0) + poissonProbability(goalsExpectedH2, 1);
+    const overGoalsH2Percent = Math.min(95, Math.max(5, Math.round((1 - underGoalsH2Prob) * 100)));
+
+    resultDiv.innerHTML = `
+        <strong>📊 Xác suất dòng kết quả (Mô hình Poisson):</strong>
+        <div class="prob-bar">
+            <div class="prob-win" style="width: ${homePercent}%" title="Chủ nhà thắng"></div>
+            <div class="prob-draw" style="width: ${drawPercent}%" title="Hòa"></div>
+            <div class="prob-lose" style="width: ${awayPercent}%" title="Khách thắng"></div>
+        </div>
+        <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:12px;">
+            <span style="color:var(--success-color);font-weight:bold">${match.home} thắng: ${homePercent}%</span>
+            <span style="color:#b79400;font-weight:bold">Hòa: ${drawPercent}%</span>
+            <span style="color:var(--danger-color);font-weight:bold">${match.away} thắng: ${awayPercent}%</span>
+        </div>
+
+        <span class="analytics-section-title">⚖️ Tỷ lệ Kèo Chấp dự kiến</span>
+        <div class="score-row" style="background:#eef5f9; border-left: 3px solid var(--accent-color)">
+            <span>Nhận định Handicap: <b>${handicapText}</b></span>
+            <span style="color:var(--primary-color); font-weight:bold">Khuyên dùng: ${xgDiff > 0.1 ? match.home : (xgDiff < -0.1 ? match.away : 'Chọn cửa Hòa')}</span>
+        </div>
+
+        <span class="analytics-section-title">⚽ Phân tích Tài xỉu Bàn thắng</span>
+        <div class="sub-grid-analysis">
+            <div class="analysis-box"><b>Cả trận (O/U 2.5):</b> Kỳ vọng <b>${totalGoalsExpected.toFixed(2)}</b> bàn<br>📈 Tài: ${overGoalsPercent}% | Xỉu: ${underGoalsPercent}%</div>
+            <div class="analysis-box"><b>Xu hướng:</b> <b style="color:var(--primary-color)">${overGoalsPercent >= 50 ? 'Ưu tiên TÀI' : 'Ưu tiên XỈU'}</b></div>
+        </div>
+        <div class="sub-grid-analysis">
+            <div class="analysis-box"><b>Hiệp 1 (O/U 0.5):</b> Kỳ vọng ${goalsExpectedH1.toFixed(2)} bàn<br>📈 Có bàn (Tài): ${overGoalsH1Percent}% | Xỉu: ${(100-overGoalsH1Percent)}%</div>
+            <div class="analysis-box"><b>Hiệp 2 (O/U 1.5):</b> Kỳ vọng ${goalsExpectedH2.toFixed(2)} bàn<br>📈 Tài H2: ${overGoalsH2Percent}% | Xỉu H2: ${(100-overGoalsH2Percent)}%</div>
+        </div>
+
+        <span class="analytics-section-title">📐 Phân tích Phạt góc (Cả trận & Hiệp 1/2)</span>
+        <div class="sub-grid-analysis">
+            <div class="analysis-box"><b>Cả trận (O/U 9.5):</b> Kỳ vọng <b>${totalCornerExpected.toFixed(1)}</b> quả<br>📈 Tài: ${overCornerPercent}% | Xỉu: ${underCornerPercent}%</div>
+            <div class="analysis-box"><b>Hiệp 1 (O/U 4.5):</b> Kỳ vọng ${cornerExpectedH1.toFixed(1)} quả<br>📈 Tài H1: ${overCornerH1Percent}% | Xỉu H1: ${(100-overCornerH1Percent)}%</div>
+        </div>
+        <div class="sub-grid-analysis" style="margin-top: -8px;">
+            <div class="analysis-box" style="grid-column: span 2;"><b>Hiệp 2 (O/U 4.5):</b> Kỳ vọng <b>${cornerExpectedH2.toFixed(1)}</b> quả | Xu hướng: 📈 Tài H2: ${overCornerH2Percent}% | Xỉu H2: ${(100-overCornerH2Percent)}%</div>
+        </div>
+
+        <span class="analytics-section-title">🟨 Phân tích Thẻ phạt (Cả trận & Hiệp 1/2)</span>
+        <div class="sub-grid-analysis">
+            <div class="analysis-box"><b>Cả trận (O/U 4.5):</b> Kỳ vọng <b>${totalCardsExpected.toFixed(1)}</b> thẻ<br>📈 Tài: ${overCardPercent}% | Xỉu: ${underCardPercent}%</div>
+            <div class="analysis-box"><b>Hiệp 1 (O/U 1.5):</b> Kỳ vọng ${cardsExpectedH1.toFixed(1)} thẻ<br>📈 Tài H1: ${overCardH1Percent}% | Xỉu H1: ${(100-overCardH1Percent)}%</div>
+        </div>
+        <div class="sub-grid-analysis" style="margin-top: -8px;">
+            <div class="analysis-box" style="grid-column: span 2;"><b>Hiệp 2 (O/U 2.5):</b> Kỳ vọng <b>${cardsExpectedH2.toFixed(1)}</b> thẻ | Xu hướng: 📈 Tài H2: ${overCardH2Percent}% | Xỉu H2: ${(100-overCardH2Percent)}%</div>
+        </div>
+
+        <strong>🎯 Top 3 tỷ số có khả năng xuất hiện nhất:</strong>
+        <div style="margin-top:6px;">
+            ${topScores.map((s, index) => `
+                <div class="score-row">
+                    <span>Top ${index + 1}: Cột tỷ số <b>${s.score}</b></span>
+                    <span style="font-weight:bold; color:var(--primary-color)">${Math.round((s.prob / totalProb) * 100)}% cơ hội</span>
+                </div>
+            `).join('')}
+        </div>
+        <p style="margin-top:12px; font-size:13px; color:#555;">
+            • Đánh giá xG điều chỉnh: ${adjustedHomeLambda.toFixed(2)} (H) vs ${adjustedAwayLambda.toFixed(2)} (A)
+        </p>
+        ${isKnockout ? `<div class="ko-notice">⚠️ Giai đoạn Knock-out: Tỷ lệ tính trong 90 phút chính thức.</div>` : ''}
+    `;
+    
+    resultDiv.style.display = 'block';
+    btn.innerText = "Đóng bảng phân tích dữ liệu";
+}
+
+// Hàm copy đường link dẫn trực tiếp của trận
+function copyShareLink(id) {
+    const baseUrl = window.location.origin + window.location.pathname;
+    const shareUrl = `${baseUrl}#match-${id}`;
+    
+    navigator.clipboard.writeText(shareUrl).then(() => {
+        alert(`Đã sao chép liên kết trận đấu ${id} vào bộ nhớ tạm!\nLink: ${shareUrl}`);
+    }).catch(err => {
+        alert(`Link của trận đấu này là:\n${shareUrl}`);
+    });
+}
+
+// Kiểm tra xem URL có chứa mã định danh trận đấu hash hay không khi vừa tải trang
+function checkUrlHash() {
+    const hash = window.location.hash;
+    if (hash && hash.startsWith('#match-')) {
+        const id = parseInt(hash.replace('#match-', ''));
+        const targetCard = document.getElementById(`match-${id}`);
+        
+        if (targetCard) {
+            // Thêm hiệu ứng viền sáng nổi bật cho thẻ trận đấu được chỉ định
+            targetCard.classList.add('highlight-match');
+            
+            // Cuộn trang mượt mà đến vị trí trận đấu đó
+            targetCard.scrollIntoView({ behavior: 'smooth' });
+            
+            // Kích hoạt nút bấm tự động mở phân tích Poisson
+            const btn = targetCard.querySelector('.analysis-btn');
+            if (btn) {
+                analyzeMatchWithPoisson(id, btn);
+            }
+        }
+    }
+}
+
+window.onload = function() {
+    renderMatches(matches);
+    // Thực thi kiểm tra link dẫn sau khi danh sách được dựng thành công
+    setTimeout(checkUrlHash, 300);
+};
+
+// Lắng nghe sự kiện nếu URL thay đổi trực tiếp khi người dùng đang ở trên trang
+window.onhashchange = checkUrlHash;
+</script>
+
+</body>
+</html>
